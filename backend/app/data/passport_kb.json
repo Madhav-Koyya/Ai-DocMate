@@ -1,0 +1,305 @@
+{
+  "sources": [
+    {
+      "id": "src-psp-doc-advisor",
+      "service_key": "passport",
+      "title": "Passport Seva — Document Advisor (Fresh & Re-issue)",
+      "authority": "Ministry of External Affairs (MEA), Government of India",
+      "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/attachmentAdvisorInp",
+      "category": "passport_documents",
+      "last_verified_date": "2026-03-15",
+      "is_sample_demo": false,
+      "conditions_exceptions": "Original documents must be carried to the Passport Seva Kendra (PSK) or Post Office Passport Seva Kendra (POPSK) along with self-attested photocopies.",
+      "chunks": [
+        "For a Fresh Ordinary Passport (Adult), applicants must provide: (1) Proof of Present Address, (2) Proof of Date of Birth, and (3) Documentary proof for Non-ECR (formerly ECNR) category if applicable.",
+        "Accepted Proof of Present Address includes: Water Bill, Telephone (landline or post-paid mobile) Bill, Electricity Bill, Income Tax Assessment Order, Election Commission Photo ID Card (Voter ID), Proof of Gas Connection, Certificate from Employer of reputed companies on letterhead, Spouse's passport copy (first and last page), Parents' passport copy (for minors), Aadhaar Card / e-Aadhaar, Rent Agreement (registered), and Photo Passbook of running Bank Account (Scheduled Public Sector Banks, Scheduled Private Sector Banks, and Regional Rural Banks).",
+        "Note on Aadhaar Card: Aadhaar / e-Aadhaar is accepted as Proof of Present Address AND as Proof of Date of Birth (provided full DD/MM/YYYY is printed, or supported by another DOB proof if only year of birth is shown). However, Aadhaar alone does NOT establish Non-ECR (Emigration Check Not Required) status.",
+        "Note on PAN Card: PAN Card is NOT accepted as Proof of Present Address. It may be used as a supporting identity document or alongside bank/tax records, while Date of Birth on PAN is accepted only if supported or for specific categories—Passport Seva primarily accepts Birth Certificate, Transfer/School Leaving/Matriculation Certificate, PAN Card (for DOB in certain cases), Aadhaar Card, Driving Licence, or Policy Bond.",
+        "Accepted Proof of Date of Birth (DOB): Birth Certificate issued by the Registrar of Births and Deaths / Municipal Corporation; Transfer/School Leaving/Matriculation Certificate issued by the school last attended / recognised educational board; PAN Card issued by the Income Tax Department; Aadhaar Card / e-Aadhaar; Driving Licence issued by the Transport Department; Election Photo Identity Card (EPIC) containing DOB; Policy Bond issued by Public Life Insurance Corporations/Companies containing DOB.",
+        "For Non-ECR (Emigration Check Not Required) eligibility: Matriculation (10th pass) or higher educational certificate is the most common proof. Other eligible categories include Income Tax payers, persons aged 50 years and above, gazetted government servants, and holders of diplomatic/official passports. If you do not have 10th pass or Non-ECR proof, you can still get a passport under the ECR category."
+      ]
+    },
+    {
+      "id": "src-psp-tatkaal",
+      "service_key": "passport",
+      "title": "Passport Seva — Tatkaal Passport Guidelines & Verification",
+      "authority": "Ministry of External Affairs (MEA), Government of India",
+      "official_url": "https://www.passportindia.gov.in/AppOnlineProject/online/tatkaalService",
+      "category": "passport_tatkaal",
+      "last_verified_date": "2026-03-15",
+      "is_sample_demo": false,
+      "conditions_exceptions": "Applicants must submit any 3 documents from the official 12-document Tatkaal list (e.g., Aadhaar, PAN, Voter ID, Driving Licence, Bank/Kisan Passbook, Birth Certificate, Educational Certificate, etc.) unless otherwise exempted.",
+      "chunks": [
+        "Under the Tatkaal scheme, passport dispatch is prioritized (typically 1-3 working days excluding date of submission, subject to no adverse police verification).",
+        "Tatkaal applications require Standard Documents (Address + DOB) PLUS additional identity verification from the official Tatkaal document list (typically 3 documents such as Aadhaar Card, PAN Card, Voter ID, Driving Licence, Birth Certificate, Matriculation Certificate, or Bank Photo Passbook).",
+        "Verification Certificate (Annexure F) is no longer mandatory for most Tatkaal applicants if 3 standard identity documents from the prescribed list are provided."
+      ]
+    },
+    {
+      "id": "src-psp-reissue",
+      "service_key": "passport",
+      "title": "Passport Seva — Re-issue of Passport Rules",
+      "authority": "Ministry of External Affairs (MEA), Government of India",
+      "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/reissuePassport",
+      "category": "passport_reissue",
+      "last_verified_date": "2026-03-15",
+      "is_sample_demo": false,
+      "conditions_exceptions": "You must carry your original old passport and self-attested copies of its first two and last two pages, including the ECR/Non-ECR page.",
+      "chunks": [
+        "Re-issue of passport applies when: validity expired or expiring within 1 year, pages exhausted, change in personal particulars (address, name, appearance), or damaged/lost passport.",
+        "Required documents for Re-issue: (1) Original Old Passport with self-attested copies of first two and last two pages, (2) Proof of Present Address ONLY if the current address differs from the address printed on the old passport.",
+        "For Lost/Damaged Passport re-issue: An FIR / Police Lost Report and Annexure 'F' (Self-declaration) are additionally required."
+      ]
+    },
+    {
+      "id": "src-psp-minor",
+      "service_key": "passport",
+      "title": "Passport Seva — Minor Passport Guidelines",
+      "authority": "Ministry of External Affairs (MEA), Government of India",
+      "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/minorPassport",
+      "category": "passport_minor",
+      "last_verified_date": "2026-03-15",
+      "is_sample_demo": false,
+      "conditions_exceptions": "Both parents must sign Annexure 'D' (Declaration of Parent/Guardian for Minor Passports). If one parent is unavailable, Annexure 'C' is required.",
+      "chunks": [
+        "For a Minor Passport (below 18 years): Birth Certificate is mandatory for Proof of Date of Birth.",
+        "Parents' valid Passport copies (or Aadhaar/Address proof if parents do not hold passports) serve as Proof of Present Address.",
+        "Annexure 'D' signed by both parents (or Annexure 'C' in single-parent / custody cases) is mandatory at the PSK appointment."
+      ]
+    },
+    {
+      "id": "src-psp-procedure",
+      "service_key": "passport",
+      "title": "Passport Seva — Online Application, Fee & PSK Appointment Process",
+      "authority": "Ministry of External Affairs (MEA), Government of India",
+      "official_url": "https://www.passportindia.gov.in/AppOnlineProject/online/procFormSub",
+      "category": "passport_procedure",
+      "last_verified_date": "2026-03-15",
+      "is_sample_demo": false,
+      "conditions_exceptions": "Normal 36-page Fresh/Re-issue passport fee is Rs. 1,500 (Rs. 1,000 for minors under 15). Tatkaal attracts an additional Rs. 2,000 fee.",
+      "chunks": [
+        "Step-by-step official submission process: (1) Register on the official Passport Seva Portal (passportindia.gov.in), (2) Fill the Fresh/Re-issue Passport application form online, (3) Pay the fee online and schedule an appointment at your nearest PSK or POPSK, (4) Print the Application Receipt / carry SMS confirmation, (5) Visit the PSK on the appointment date with ALL original documents and self-attested copies, (6) Complete biometrics (photo + fingerprints) and document verification at Counters A, B, and C, (7) Complete Police Verification at your present residential address if triggered."
+      ]
+    }
+  ],
+  "requirements": {
+    "fresh": [
+      {
+        "requirement_code": "present_address_proof",
+        "document_name": "Proof of Present Address",
+        "mandatory": true,
+        "accepted_doc_types": ["aadhaar", "voter_id", "bank_statement", "address_proof", "passport"],
+        "why_required": "Establishes your current residential address for passport printing and Police Verification.",
+        "eligibility_conditions": "Must show your name and current residential address. Note: PAN Card is NOT valid as address proof.",
+        "source_id": "src-psp-doc-advisor",
+        "alternatives": [
+          {
+            "doc_type": "bank_statement",
+            "label": "Running Bank Account Photo Passbook",
+            "condition": "Issued by a Scheduled Public Sector, Private Sector, or Regional Rural Bank with your photo and present address.",
+            "how_to_obtain": "Visit your home bank branch with your Aadhaar/ID and request an updated passbook with attested photo and current address.",
+            "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/attachmentAdvisorInp"
+          },
+          {
+            "doc_type": "address_proof",
+            "label": "Utility Bill (Electricity / Water / Gas / Landline-Postpaid) or Registered Rent Agreement",
+            "condition": "Bill must be in the applicant's name (at least two bills or current/1-year-old proof depending on PSK checklist; Rent Agreement must be registered).",
+            "how_to_obtain": "Download recent e-bill from your utility provider or register your rental agreement at the local Sub-Registrar office.",
+            "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/attachmentAdvisorInp"
+          },
+          {
+            "doc_type": "voter_id",
+            "label": "Election Commission Photo ID Card (EPIC / Voter ID)",
+            "condition": "Must contain your current residential address.",
+            "how_to_obtain": "Apply or update address online via the Election Commission Voters' Service Portal (voters.eci.gov.in).",
+            "official_url": "https://voters.eci.gov.in/"
+          }
+        ]
+      },
+      {
+        "requirement_code": "dob_proof",
+        "document_name": "Proof of Date of Birth",
+        "mandatory": true,
+        "accepted_doc_types": ["birth_certificate", "educational_certificate", "aadhaar", "pan", "driving_licence", "voter_id"],
+        "why_required": "Verifies your exact Date of Birth (DD/MM/YYYY) for identity records.",
+        "eligibility_conditions": "Document must display your complete Date of Birth (day, month, and year). Aadhaar with only Birth Year is insufficient.",
+        "source_id": "src-psp-doc-advisor",
+        "alternatives": [
+          {
+            "doc_type": "birth_certificate",
+            "label": "Birth Certificate (Municipal / Registrar)",
+            "condition": "Issued by Registrar of Births and Deaths or Municipal Corporation.",
+            "how_to_obtain": "Apply via your state/municipal e-Nagarpalika or Birth & Death Registration portal.",
+            "official_url": "https://crsorgi.gov.in/"
+          },
+          {
+            "doc_type": "educational_certificate",
+            "label": "10th / Matriculation / School Leaving Certificate",
+            "condition": "Issued by a recognised school or board showing Date of Birth.",
+            "how_to_obtain": "Request a duplicate marks card or transfer certificate from your school or state education board.",
+            "official_url": "https://www.passportindia.gov.in/AppOnlineProject/docAdvisor/attachmentAdvisorInp"
+          },
+          {
+            "doc_type": "pan",
+            "label": "PAN Card / Driving Licence",
+            "condition": "Accepted by Passport Seva when full Date of Birth is printed.",
+            "how_to_obtain": "Apply via Protean (NSDL) / UTIITSL for PAN or Parivahan Sarathi for Driving Licence.",
+            "official_url": "https://www.incometax.gov.in/"
+          }
+        ]
+      },
+      {
+        "requirement_code": "non_ecr_proof",
+        "document_name": "Non-ECR (formerly ECNR) Eligibility Proof",
+        "mandatory": false,
+        "accepted_doc_types": ["educational_certificate", "income_certificate"],
+        "why_required": "Exempts you from Emigration Check Required (ECR) clearance when travelling to certain countries for employment.",
+        "eligibility_conditions": "Optional: If you passed 10th standard (Matriculation) or higher, upload your certificate. Otherwise you can still apply under ECR.",
+        "source_id": "src-psp-doc-advisor",
+        "alternatives": [
+          {
+            "doc_type": "educational_certificate",
+            "label": "10th Pass / Matriculation or Higher Degree Certificate",
+            "condition": "Issued by a recognised board or university.",
+            "how_to_obtain": "Retrieve digital verified copy via DigiLocker or your education board.",
+            "official_url": "https://www.digilocker.gov.in/"
+          }
+        ]
+      }
+    ],
+    "reissue": [
+      {
+        "requirement_code": "old_passport",
+        "document_name": "Original Old Passport + Self-Attested Copies",
+        "mandatory": true,
+        "accepted_doc_types": ["passport"],
+        "why_required": "Required to cancel the old passport and transfer valid visas/records.",
+        "eligibility_conditions": "Carry the physical old passport and copies of first two & last two pages.",
+        "source_id": "src-psp-reissue",
+        "alternatives": []
+      },
+      {
+        "requirement_code": "present_address_proof",
+        "document_name": "Proof of Present Address (if changed)",
+        "mandatory": false,
+        "accepted_doc_types": ["aadhaar", "voter_id", "bank_statement", "address_proof"],
+        "why_required": "Mandatory only if your current residential address differs from the old passport.",
+        "eligibility_conditions": "Must show current residential address.",
+        "source_id": "src-psp-reissue",
+        "alternatives": []
+      }
+    ],
+    "tatkaal": [
+      {
+        "requirement_code": "present_address_proof",
+        "document_name": "Proof of Present Address",
+        "mandatory": true,
+        "accepted_doc_types": ["aadhaar", "voter_id", "bank_statement", "address_proof"],
+        "why_required": "Establishes current residential address for expedited processing.",
+        "eligibility_conditions": "Carry original and self-attested copy.",
+        "source_id": "src-psp-tatkaal",
+        "alternatives": []
+      },
+      {
+        "requirement_code": "dob_proof",
+        "document_name": "Proof of Date of Birth",
+        "mandatory": true,
+        "accepted_doc_types": ["birth_certificate", "educational_certificate", "aadhaar", "pan", "driving_licence"],
+        "why_required": "Verifies full Date of Birth.",
+        "eligibility_conditions": "Full DD/MM/YYYY required.",
+        "source_id": "src-psp-tatkaal",
+        "alternatives": []
+      },
+      {
+        "requirement_code": "tatkaal_secondary_id",
+        "document_name": "Additional Identity Proof (Tatkaal 3-Document Rule)",
+        "mandatory": true,
+        "accepted_doc_types": ["pan", "driving_licence", "voter_id", "educational_certificate", "bank_statement"],
+        "why_required": "Tatkaal applications require 3 distinct identity/address/DOB documents from the official MEA 12-document list.",
+        "eligibility_conditions": "Combine Aadhaar + Address/DOB + at least one more distinct ID such as PAN, Voter ID, or Driving Licence.",
+        "source_id": "src-psp-tatkaal",
+        "alternatives": []
+      }
+    ],
+    "minor": [
+      {
+        "requirement_code": "birth_certificate",
+        "document_name": "Minor's Birth Certificate",
+        "mandatory": true,
+        "accepted_doc_types": ["birth_certificate"],
+        "why_required": "Mandatory proof of Date of Birth and parentage for applicants under 18.",
+        "eligibility_conditions": "Issued by Municipal Authority or Registrar of Births & Deaths.",
+        "source_id": "src-psp-minor",
+        "alternatives": []
+      },
+      {
+        "requirement_code": "parent_passport_address",
+        "document_name": "Parents' Passport / Address Proof & Annexure D",
+        "mandatory": true,
+        "accepted_doc_types": ["passport", "aadhaar", "address_proof"],
+        "why_required": "Establishes minor's residential address and parental consent.",
+        "eligibility_conditions": "Both parents' signatures on Annexure D are required at the PSK.",
+        "source_id": "src-psp-minor",
+        "alternatives": []
+      }
+    ]
+  },
+  "form_fields_schema": [
+    {
+      "field_key": "applying_for",
+      "field_label": "Applying For",
+      "required": true,
+      "source_hint": "User selection (Fresh Passport / Re-issue)",
+      "plain_explanation": "Choose 'Fresh Passport' if you have never held an Indian passport before; choose 'Re-issue' if renewing, replacing, or updating an existing passport."
+    },
+    {
+      "field_key": "full_name",
+      "field_label": "Given Name & Surname (Full Name)",
+      "required": true,
+      "source_hint": "Aadhaar / PAN / 10th Certificate",
+      "plain_explanation": "Enter your Given Name (first + middle name) and Surname (last name) exactly as shown on your supporting documents. Avoid initials if possible."
+    },
+    {
+      "field_key": "date_of_birth",
+      "field_label": "Date of Birth (DD/MM/YYYY)",
+      "required": true,
+      "source_hint": "Birth Certificate / 10th Certificate / Aadhaar",
+      "plain_explanation": "Must match your Date of Birth proof document character-for-character."
+    },
+    {
+      "field_key": "place_of_birth",
+      "field_label": "Place of Birth (Village/Town/City, District, State)",
+      "required": true,
+      "source_hint": "Birth Certificate or Applicant confirmation",
+      "plain_explanation": "Enter the town/city, district, and state where you were born (not necessarily where you currently live)."
+    },
+    {
+      "field_key": "present_address",
+      "field_label": "Present Residential Address",
+      "required": true,
+      "source_hint": "Aadhaar / Bank Passbook / Utility Bill",
+      "plain_explanation": "Your current living address where Police Verification will take place. Must match your Address Proof document."
+    },
+    {
+      "field_key": "employment_type",
+      "field_label": "Employment Type / Occupation",
+      "required": true,
+      "source_hint": "Applicant confirmation",
+      "plain_explanation": "Select your current work status (e.g., Private, Government, Student, Self-Employed, Homemaker). Government employees may need a No Objection Certificate (NOC)."
+    },
+    {
+      "field_key": "educational_qualification",
+      "field_label": "Educational Qualification (for Non-ECR)",
+      "required": true,
+      "source_hint": "10th / Degree Certificate or Applicant confirmation",
+      "plain_explanation": "Determines whether you qualify for Non-ECR (formerly ECNR — Emigration Check Not Required). 10th pass or above qualifies for Non-ECR."
+    },
+    {
+      "field_key": "emergency_contact",
+      "field_label": "Emergency Contact Name & Address",
+      "required": true,
+      "source_hint": "Applicant confirmation",
+      "plain_explanation": "A family member or trusted contact in India who can be reached in an emergency."
+    }
+  ]
+}
