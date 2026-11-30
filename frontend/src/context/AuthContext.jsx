@@ -53,12 +53,19 @@ export function AuthProvider({ children }) {
       setLoading(false);
     }
     bootstrap();
+
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('docmate:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('docmate:unauthorized', handleUnauthorized);
   }, []);
 
   const login = async (email, password) => {
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: email.trim(), password }),
     });
     setToken(data.access_token);
     setUser(data.user);
@@ -71,7 +78,11 @@ export function AuthProvider({ children }) {
   const register = async (payload) => {
     const data = await apiRequest('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        email: payload.email.trim(),
+        full_name: payload.full_name.trim(),
+      }),
     });
     setToken(data.access_token);
     setUser(data.user);

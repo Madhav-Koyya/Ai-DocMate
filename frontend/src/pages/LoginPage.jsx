@@ -45,7 +45,18 @@ export default function LoginPage() {
           <p className="text-sm text-slate-400">Your voice. Your documents. Your next step.</p>
         </div>
 
-        {systemMode && !systemMode.supabase_configured && (
+        {systemMode && systemMode.auth_mode === 'offline' && (
+          <div className="glass-card rounded-2xl p-4 border-rose-500/30 bg-rose-500/5 space-y-1.5">
+            <div className="text-xs font-semibold text-rose-300 flex items-center gap-1.5">
+              <AlertCircle className="w-4 h-4" /> Backend Server Unreachable
+            </div>
+            <p className="text-xs text-slate-300">
+              Cannot connect to the AI DocMate FastAPI backend. Sign in and registration require an active backend server.
+            </p>
+          </div>
+        )}
+
+        {systemMode && systemMode.auth_mode !== 'offline' && !systemMode.supabase_configured && (
           <div className="glass-card rounded-2xl p-4 border-amber-500/30 bg-amber-500/5 space-y-2">
             <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
               <Shield className="w-4 h-4" /> Local Development / Demo Mode Active

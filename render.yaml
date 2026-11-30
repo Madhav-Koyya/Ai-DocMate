@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ai-docmate-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://madhav-koyya.github.io,http://localhost:5173,http://127.0.0.1:5173
+      - key: PYTHON_VERSION
+        value: 3.11.11

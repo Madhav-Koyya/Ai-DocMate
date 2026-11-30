@@ -27,6 +27,15 @@ app.include_router(knowledge.router)
 app.include_router(staff.router)
 
 
+@app.get("/")
+async def root():
+    return {
+        "status": "ok",
+        "service": "AI DocMate API",
+        "health": "/api/health",
+    }
+
+
 @app.get("/api/health")
 async def health():
     return {

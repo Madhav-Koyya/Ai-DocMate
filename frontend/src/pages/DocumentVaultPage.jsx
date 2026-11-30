@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { LANGUAGES, useAuth } from '../context/AuthContext';
-import { apiRequest, getToken } from '../lib/api';
+import { API_BASE, apiRequest, getToken } from '../lib/api';
 
 const DOC_CATEGORIES = [
   { value: 'aadhaar', label: 'Aadhaar Card' },
@@ -281,7 +281,6 @@ export default function DocumentVaultPage() {
 
   const handlePreview = async (doc) => {
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
       const res = await fetch(`${API_BASE}/api/documents/${doc.id}/preview`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });

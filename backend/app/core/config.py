@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI DocMate"
     APP_ENV: str = "development"
     APP_SECRET_KEY: str = "dev-local-only-secret-change-in-production"
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,https://madhav-koyya.github.io"
 
     # Supabase
     SUPABASE_URL: str = ""

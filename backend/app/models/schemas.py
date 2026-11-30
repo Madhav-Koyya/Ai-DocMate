@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 LanguageCode = Literal["en", "hi", "te", "kn", "ta", "ml", "bn", "mr", "gu", "pa", "ur", "or", "as", "auto"]
@@ -17,6 +17,14 @@ class RegisterRequest(BaseModel):
     office_location: Optional[str] = None
     employee_code: Optional[str] = None
     privacy_consent: bool = True
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
 
 
 class LoginRequest(BaseModel):

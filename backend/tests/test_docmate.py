@@ -290,3 +290,82 @@ def test_docx_upload_asr_honest_fallback_and_doc_qa():
     assert "Income Certificate Application Form" in qa.json()["assistant_message"]["content"]
 
     client.delete(f"/api/documents/{doc_id}", headers=headers)
+
+
+def test_real_registration_login_cors_and_session_lifecycle():
+    import uuid
+    unique_email = f"testuser.{uuid.uuid4().hex[:8]}@example.com"
+
+    # 1. Register new citizen account
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "email": unique_email,
+            "password": "StrongPassword@123",
+            "full_name": "Test Citizen",
+            "role": "citizen",
+            "preferred_language": "en",
+            "privacy_consent": True,
+        },
+    )
+    assert reg.status_code == 200, reg.text
+    reg_data = reg.json()
+    assert reg_data["access_token"]
+    assert reg_data["user"]["email"] == unique_email
+    assert "password_hash" not in reg_data["user"]
+
+    # 2. Duplicate email registration must fail with 409
+    dup = client.post(
+        "/api/auth/register",
+        json={
+            "email": unique_email,
+            "password": "AnotherPassword@123",
+            "full_name": "Duplicate User",
+            "role": "citizen",
+            "preferred_language": "en",
+            "privacy_consent": True,
+        },
+    )
+    assert dup.status_code == 409
+
+    # 3. Sign in with newly created account
+    login_ok = client.post(
+        "/api/auth/login",
+        json={"email": unique_email, "password": "StrongPassword@123"},
+    )
+    assert login_ok.status_code == 200, login_ok.text
+    token = login_ok.json()["access_token"]
+
+    # 4. Sign in with incorrect credentials must fail with 401
+    login_bad = client.post(
+        "/api/auth/login",
+        json={"email": unique_email, "password": "WrongPassword!"},
+    )
+    assert login_bad.status_code == 401
+
+    # 5. Access protected endpoint /api/auth/me with valid token
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["user"]["email"] == unique_email
+
+    # 6. Sign out
+    out = client.post("/api/auth/signout", headers={"Authorization": f"Bearer {token}"})
+    assert out.status_code == 200
+
+    # 7. Access protected endpoint without token or with invalid token must fail with 401
+    no_auth = client.get("/api/auth/me")
+    assert no_auth.status_code == 401
+    bad_auth = client.get("/api/auth/me", headers={"Authorization": "Bearer invalid.jwt.token"})
+    assert bad_auth.status_code == 401
+
+    # 8. CORS preflight for GitHub Pages origin
+    cors = client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": "https://madhav-koyya.github.io",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert cors.status_code == 200
+    assert cors.headers.get("access-control-allow-origin") == "https://madhav-koyya.github.io"
+

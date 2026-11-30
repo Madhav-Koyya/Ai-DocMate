@@ -23,6 +23,30 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    const trimmedName = form.full_name.trim();
+    const trimmedEmail = form.email.trim();
+    if (trimmedName.length < 2) {
+      setError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!form.privacy_consent) {
+      setError('Please acknowledge the AI DocMate Privacy Notice to create an account.');
+      return;
+    }
+    if (form.role === 'staff' && (!form.department.trim() || !form.office_location.trim())) {
+      setError('Department and office location are required for government staff registration.');
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await register(form);

@@ -5,3 +5,6 @@
 !.env.example
 backend/.env
 backend/local_data/*.db
+frontend/dist
+__pycache__/
+*.pyc
