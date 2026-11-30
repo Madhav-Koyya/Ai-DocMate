@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -95,15 +96,94 @@ def _is_no(text: str) -> bool:
     )
 
 
+_NEGATIVE_AADHAAR_RE = re.compile(
+    r"\b(no|don'?t have|do not have|dont have|without|missing|not have)\s+(an?\s+)?aadha?ar(\s+card)?\b",
+    re.IGNORECASE,
+)
+
+_QUESTION_HINT_RE = re.compile(
+    r"(\?|\b(what|how|when|where|who|why|which|can|could|do|does|is|are|tell|explain|fee|fees|cost|price|charge|charges|eligib\w*|police|verif\w*|appoint\w*|non-ecr|ecnr|ecr|10th|matric\w*|track\w*|status)\b)",
+    re.IGNORECASE,
+)
+
+
 def detect_intent_and_update_state(user_text: str, state: Dict[str, Any], language: str) -> Dict[str, Any]:
-    lower = user_text.lower()
+    lower = user_text.lower().strip()
     new_state = dict(state)
     new_state["preferred_language"] = language
     prev_step = state.get("current_step", "greeting")
 
+    # 1. Negative Aadhaar statements (must run before any positive Aadhaar keyword match)
+    if _NEGATIVE_AADHAAR_RE.search(lower):
+        new_state["service"] = "passport"
+        new_state["current_step"] = "missing_aadhaar_recovery"
+        new_state["missing_focus"] = "aadhaar"
+        return new_state
+
+    # 2. Document upload / scan / My Documents help
+    if any(
+        k in lower
+        for k in [
+            "upload",
+            "scan my form",
+            "my documents",
+            "document vault",
+            "how do i add a document",
+            "attach a document",
+            "attach document",
+        ]
+    ):
+        new_state["current_step"] = "document_upload_help"
+        return new_state
+
+    # 3. Application tracking questions
+    if any(k in lower for k in ["track", "application status", "check status", "file number", "where is my application"]):
+        new_state["current_step"] = "tracking_help"
+        return new_state
+
+    # 4. Pure greetings
+    if lower.strip("!.?, ") in (
+        "hi",
+        "hello",
+        "hey",
+        "namaste",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "help",
+        "start",
+    ):
+        new_state["current_step"] = "ask_service"
+        return new_state
+
     # Detect passport service
     if any(k in lower for k in ["passport", "ಪಾಸ್", "पासपोर्ट", "பாஸ்போர்ட்", "పాస్‌పోర్ట్", "psk"]):
         new_state["service"] = "passport"
+
+    # Specific RAG-backed passport questions (fees, eligibility, police verification, appointments, Non-ECR)
+    if any(
+        k in lower
+        for k in [
+            "fee",
+            "fees",
+            "cost",
+            "price",
+            "charge",
+            "eligib",
+            "police",
+            "verification",
+            "appointment",
+            "non-ecr",
+            "ecnr",
+            "ecr",
+            "10th",
+            "matriculation",
+            "pan card",
+        ]
+    ):
+        new_state["service"] = "passport"
+        new_state["current_step"] = "rag_answer"
+        return new_state
 
     # Explicit application type keywords
     if any(k in lower for k in ["fresh", "new passport", "first time", "ಹೊಸ", "नया", "புதிய", "కొత్త"]):
@@ -175,10 +255,12 @@ def detect_intent_and_update_state(user_text: str, state: Dict[str, Any], langua
 
     if new_state.get("service") == "passport" and not new_state.get("application_type"):
         new_state["current_step"] = "ask_existing_passport"
+    elif _QUESTION_HINT_RE.search(lower):
+        new_state["current_step"] = "rag_answer"
     elif new_state.get("service") == "passport":
         new_state["current_step"] = "document_assessment"
     else:
-        new_state["current_step"] = "ask_service"
+        new_state["current_step"] = "rag_answer"
 
     return new_state
 
@@ -308,14 +390,51 @@ def _build_simple_conversational_reply(
     if step == "missing_document_recovery":
         return PHRASES["missing_address"][lang]
 
+    if step == "missing_aadhaar_recovery":
+        return (
+            "You can still apply for an Indian passport without an Aadhaar card using other official documents:\n\n"
+            "• For Proof of Present Address (any one): Running Bank Account Photo Passbook (Scheduled Public/Private/RRB), "
+            "Electricity/Water/Gas/Landline-Postpaid Bill, Voter ID (EPIC) with current address, or Registered Rent Agreement.\n"
+            "• For Proof of Date of Birth (any one): Birth Certificate, 10th / Matriculation / School Leaving Certificate, "
+            "PAN Card, Driving Licence, or Voter ID showing Date of Birth.\n\n"
+            "Note: PAN Card is NOT accepted as Proof of Present Address."
+        )
+
+    if step == "document_upload_help":
+        return (
+            "To upload or scan a document in AI DocMate:\n"
+            "1. Open 'My Documents' from the top menu (or tap 'Upload a Document' on the home screen).\n"
+            "2. In 'Upload or Capture a Document', select a PDF, PNG, JPG, or DOCX file (or take a photo).\n"
+            "3. After it uploads, tap 'Confirm Details' to review and save ('Save & Confirm'), or tap 'Scan My Form' to have AI DocMate explain the form fields."
+        )
+
+    if step == "tracking_help":
+        return (
+            "To track your application:\n"
+            "• Inside AI DocMate: Open 'My Application' from the top menu to view your document readiness score, checklist status, and preparation steps.\n"
+            "• Official Passport Seva status: After submitting your application at passportindia.gov.in, track your live status on the official Passport Seva Portal (passportindia.gov.in) using your File Number and Date of Birth. "
+            "(AI DocMate cannot check live government portal status directly.)"
+        )
+
     if step == "next_steps":
         return PHRASES["next_steps"][lang]
 
-    # Staff mode or general document assessment
+    # Use TF-IDF retrieved official knowledge for citizen and staff questions
+    relevant = [r for r in retrieved if r.get("score", 0) > 0.05]
+    if relevant:
+        lines = [r["text"] for r in relevant[:2]]
+        src = relevant[0].get("source", {})
+        citation_note = f"\n\nSource: {src['title']} ({src['official_url']})" if src.get("title") else ""
+        return "\n\n".join(lines) + citation_note
+
     if is_staff_mode and retrieved:
         return "\n\n".join(r["text"] for r in retrieved[:2])
 
-    return PHRASES["next_steps"][lang]
+    return (
+        "I don't have specific official information on that in my current knowledge base. "
+        "I can help you with Indian Passport requirements, fees, Tatkaal/Re-issue/Minor rules, Non-ECR eligibility, "
+        "Police Verification, or uploading and scanning documents in 'My Documents'."
+    )
 
 
 async def _call_gemini(

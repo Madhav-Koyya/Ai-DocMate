@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -32,22 +33,32 @@ class KnowledgeEngine:
         self.source_map: Dict[str, Dict[str, Any]] = {s["id"]: s for s in self.sources}
         self.chunk_records: List[Dict[str, Any]] = []
         for src in self.sources:
+            src_meta = {
+                "id": src["id"],
+                "title": src["title"],
+                "authority": src["authority"],
+                "official_url": src["official_url"],
+                "category": src["category"],
+                "last_verified_date": src["last_verified_date"],
+                "conditions_exceptions": src.get("conditions_exceptions", ""),
+                "is_sample_demo": src.get("is_sample_demo", False),
+            }
             for idx, chunk in enumerate(src.get("chunks", [])):
                 self.chunk_records.append(
                     {
                         "source_id": src["id"],
                         "chunk_index": idx,
                         "text": chunk,
-                        "source": {
-                            "id": src["id"],
-                            "title": src["title"],
-                            "authority": src["authority"],
-                            "official_url": src["official_url"],
-                            "category": src["category"],
-                            "last_verified_date": src["last_verified_date"],
-                            "conditions_exceptions": src.get("conditions_exceptions", ""),
-                            "is_sample_demo": src.get("is_sample_demo", False),
-                        },
+                        "source": src_meta,
+                    }
+                )
+            if src.get("conditions_exceptions"):
+                self.chunk_records.append(
+                    {
+                        "source_id": src["id"],
+                        "chunk_index": len(src.get("chunks", [])),
+                        "text": f"{src['title']}: {src['conditions_exceptions']}",
+                        "source": src_meta,
                     }
                 )
 
@@ -75,6 +86,25 @@ class KnowledgeEngine:
             return self.chunk_records[:top_k]
         q_vec = self.vectorizer.transform([query])
         sims = cosine_similarity(q_vec, self.matrix).flatten()
+
+        # Light stem-aware keyword boost so plurals like "fees" match "fee"
+        stop = {"what", "are", "the", "for", "how", "can", "do", "is", "my", "to", "a", "an", "in", "of", "and", "or", "on"}
+        q_tokens = {
+            (w[:-1] if len(w) > 3 and w.endswith("s") else w)
+            for w in re.findall(r"[a-z0-9]+", query.lower())
+            if w not in stop and len(w) > 1
+        }
+        specific_tokens = q_tokens - {"passport"} if len(q_tokens) > 1 else q_tokens
+        if specific_tokens:
+            for idx, rec in enumerate(self.chunk_records):
+                c_tokens = {
+                    (w[:-1] if len(w) > 3 and w.endswith("s") else w)
+                    for w in re.findall(r"[a-z0-9]+", rec["text"].lower())
+                }
+                overlap = len(specific_tokens & c_tokens)
+                if overlap:
+                    sims[idx] += 0.5 * (overlap / len(specific_tokens))
+
         top_idx = np.argsort(sims)[::-1][:top_k]
         results = []
         for idx in top_idx:

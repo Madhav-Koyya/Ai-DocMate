@@ -369,3 +369,47 @@ def test_real_registration_login_cors_and_session_lifecycle():
     assert cors.status_code == 200
     assert cors.headers.get("access-control-allow-origin") == "https://madhav-koyya.github.io"
 
+
+def test_distinct_questions_receive_distinct_grounded_answers():
+    citizen_token = _login("citizen@docmate.in", "DocMate@123")
+    headers = {"Authorization": f"Bearer {citizen_token}"}
+
+    def ask(question: str) -> str:
+        conv = client.post("/api/conversations", headers=headers, json={"preferred_language": "en"})
+        assert conv.status_code == 200
+        cid = conv.json()["conversation"]["id"]
+        res = client.post(
+            f"/api/conversations/{cid}/messages",
+            headers=headers,
+            json={"content": question, "language": "en", "input_mode": "text"},
+        )
+        assert res.status_code == 200, res.text
+        return res.json()["assistant_message"]["content"]
+
+    # 1. Negative Aadhaar question
+    ans_aadhaar = ask("I don't have an Aadhaar card. What should I do?")
+    assert "without an aadhaar" in ans_aadhaar.lower()
+    assert "bank" in ans_aadhaar.lower() or "voter id" in ans_aadhaar.lower()
+
+    # 2. Document upload question
+    ans_upload = ask("How do I upload a document?")
+    assert "my documents" in ans_upload.lower()
+    assert "confirm details" in ans_upload.lower() or "scan my form" in ans_upload.lower()
+
+    # 3. Passport fees question
+    ans_fees = ask("What are the passport fees?")
+    assert "1,500" in ans_fees or "fee" in ans_fees.lower()
+
+    # 4. Application tracking question
+    ans_track = ask("How do I track my application?")
+    assert "my application" in ans_track.lower() or "passportindia.gov.in" in ans_track.lower()
+
+    # 5. Pure greeting
+    ans_greet = ask("Hello")
+    assert "namaste" in ans_greet.lower() or "help do you need" in ans_greet.lower()
+
+    # 6. All 5 answers must be distinct
+    answers = {ans_aadhaar, ans_upload, ans_fees, ans_track, ans_greet}
+    assert len(answers) == 5
+
+
