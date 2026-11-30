@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/Ai-DocMate/',
   plugins: [react(), tailwindcss()],
+  worker: {
+    format: 'es',
+  },
   server: {
     port: 5173,
     proxy: {
