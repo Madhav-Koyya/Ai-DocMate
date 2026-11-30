@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     APP_SECRET_KEY: str = "dev-local-only-secret-change-in-production"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,https://madhav-koyya.github.io"
 
+    # Database (PostgreSQL URL for persistent production hosting; falls back to local SQLite if empty)
+    DATABASE_URL: str = ""
+
     # Supabase
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
@@ -41,6 +44,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def database_configured(self) -> bool:
+        return bool(self.DATABASE_URL.strip())
 
     @property
     def supabase_configured(self) -> bool:

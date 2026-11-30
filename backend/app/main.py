@@ -41,6 +41,7 @@ async def health():
     return {
         "status": "ok",
         "service": "AI DocMate API",
+        "database": "postgresql" if settings.database_configured else "sqlite_local",
         "auth_mode": "supabase" if settings.supabase_configured else "local_demo",
         "bhashini_configured": settings.bhashini_configured,
         "llm_provider": settings.llm_provider,

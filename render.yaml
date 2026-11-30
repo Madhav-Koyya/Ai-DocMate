@@ -1,3 +1,9 @@
+databases:
+  - name: ai-docmate-db
+    plan: free
+    databaseName: docmate
+    user: docmate
+
 services:
   - type: web
     name: ai-docmate-api
@@ -12,6 +18,10 @@ services:
         value: production
       - key: APP_SECRET_KEY
         generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-docmate-db
+          property: connectionString
       - key: CORS_ORIGINS
         value: https://madhav-koyya.github.io,http://localhost:5173,http://127.0.0.1:5173
       - key: PYTHON_VERSION

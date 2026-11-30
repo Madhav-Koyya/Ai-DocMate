@@ -13,17 +13,204 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS profiles (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'citizen',
+    preferred_language TEXT NOT NULL DEFAULT 'en',
+    privacy_consent_at TEXT,
+    reset_token TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS staff_profiles (
+    id TEXT PRIMARY KEY,
+    user_id TEXT UNIQUE NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    department TEXT NOT NULL,
+    office_location TEXT NOT NULL,
+    employee_code_masked TEXT NOT NULL,
+    approval_status TEXT NOT NULL DEFAULT 'pending',
+    approved_by TEXT,
+    approved_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    storage_path TEXT NOT NULL UNIQUE,
+    mime_type TEXT NOT NULL,
+    file_size_bytes INTEGER NOT NULL,
+    doc_category TEXT NOT NULL DEFAULT 'other',
+    upload_status TEXT NOT NULL DEFAULT 'uploaded',
+    processing_status TEXT NOT NULL DEFAULT 'pending',
+    processing_error TEXT,
+    ocr_provider TEXT,
+    raw_text_redacted TEXT,
+    expiry_date TEXT,
+    user_confirmed INTEGER NOT NULL DEFAULT 0,
+    consent_for_analysis INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS extracted_fields (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    field_key TEXT NOT NULL,
+    field_value_masked TEXT NOT NULL,
+    is_sensitive INTEGER NOT NULL DEFAULT 0,
+    confidence REAL NOT NULL DEFAULT 0.0,
+    user_confirmed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(document_id, field_key)
+);
+
+CREATE TABLE IF NOT EXISTS applications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    assisted_by_staff_id TEXT,
+    service_key TEXT NOT NULL DEFAULT 'passport',
+    application_type TEXT NOT NULL DEFAULT 'fresh',
+    applicant_category TEXT NOT NULL DEFAULT 'adult',
+    status TEXT NOT NULL DEFAULT 'in_progress',
+    current_step_index INTEGER NOT NULL DEFAULT 1,
+    readiness_score INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS application_documents (
+    id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    requirement_code TEXT NOT NULL,
+    document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+    match_status TEXT NOT NULL,
+    notes TEXT,
+    updated_at TEXT NOT NULL,
+    UNIQUE(application_id, requirement_code)
+);
+
+CREATE TABLE IF NOT EXISTS form_fields (
+    id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    field_key TEXT NOT NULL,
+    field_label TEXT NOT NULL,
+    suggested_value TEXT,
+    confirmed_value TEXT,
+    source_document_id TEXT,
+    status TEXT NOT NULL DEFAULT 'missing',
+    updated_at TEXT NOT NULL,
+    UNIQUE(application_id, field_key)
+);
+
+CREATE TABLE IF NOT EXISTS progress_steps (
+    id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    step_order INTEGER NOT NULL,
+    step_key TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    details TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL,
+    UNIQUE(application_id, step_key)
+);
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    application_id TEXT,
+    staff_id TEXT,
+    preferred_language TEXT NOT NULL DEFAULT 'en',
+    state_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    sender TEXT NOT NULL,
+    content TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'en',
+    input_mode TEXT NOT NULL DEFAULT 'text',
+    citations TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS citizen_consent_grants (
+    id TEXT PRIMARY KEY,
+    citizen_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    staff_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    granted INTEGER NOT NULL DEFAULT 0,
+    granted_at TEXT,
+    revoked_at TEXT,
+    UNIQUE(citizen_id, staff_id, application_id)
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    actor_user_id TEXT,
+    action TEXT NOT NULL,
+    resource_type TEXT NOT NULL,
+    resource_id TEXT,
+    metadata TEXT NOT NULL DEFAULT '{}',
+    ip_address TEXT,
+    created_at TEXT NOT NULL
+);
+"""
+
+
+class _PgConnection:
+    """Thin context-manager wrapper around psycopg3 translating '?' placeholders to '%s'."""
+
+    def __init__(self, database_url: str) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        normalized = database_url.replace("postgres://", "postgresql://", 1) if database_url.startswith("postgres://") else database_url
+        self._conn = psycopg.connect(normalized, row_factory=dict_row)
+
+    def execute(self, sql: str, params: Any = None):
+        pg_sql = sql.replace("?", "%s")
+        if params is not None:
+            return self._conn.execute(pg_sql, params)
+        return self._conn.execute(pg_sql)
+
+    def __enter__(self) -> "_PgConnection":
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+
+
 class LocalSQLiteStore:
     """
     Production-structured persistence layer.
-    Uses SQLite + private local vault when Supabase credentials are not configured,
-    or Supabase PostgreSQL + Storage when SUPABASE_URL & keys are provided.
+    Uses PostgreSQL when DATABASE_URL is configured (recommended for Render/cloud),
+    or local SQLite + private local vault when DATABASE_URL is not set.
     """
 
     def __init__(self) -> None:
         self.db_path = settings.LOCAL_DATA_DIR / "docmate.db"
         self.vault_dir = settings.LOCAL_DATA_DIR / "vault"
         self.vault_dir.mkdir(parents=True, exist_ok=True)
+        self.use_postgres = settings.database_configured
         self.supabase = None
         if settings.supabase_configured:
             try:
@@ -32,178 +219,29 @@ class LocalSQLiteStore:
                 self.supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
             except Exception:
                 self.supabase = None
-        self._init_sqlite()
+        self._init_db()
         self._seed_demo_accounts()
 
-    def _conn(self) -> sqlite3.Connection:
+    def _conn(self) -> Any:
+        if self.use_postgres:
+            return _PgConnection(settings.DATABASE_URL)
         conn = sqlite3.connect(self.db_path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn
 
-    def _init_sqlite(self) -> None:
+    def _init_db(self) -> None:
         with self._conn() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS profiles (
-                    id TEXT PRIMARY KEY,
-                    email TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    full_name TEXT NOT NULL,
-                    role TEXT NOT NULL DEFAULT 'citizen',
-                    preferred_language TEXT NOT NULL DEFAULT 'en',
-                    privacy_consent_at TEXT,
-                    reset_token TEXT,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS staff_profiles (
-                    id TEXT PRIMARY KEY,
-                    user_id TEXT UNIQUE NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    department TEXT NOT NULL,
-                    office_location TEXT NOT NULL,
-                    employee_code_masked TEXT NOT NULL,
-                    approval_status TEXT NOT NULL DEFAULT 'pending',
-                    approved_by TEXT,
-                    approved_at TEXT,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS documents (
-                    id TEXT PRIMARY KEY,
-                    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    file_name TEXT NOT NULL,
-                    storage_path TEXT NOT NULL UNIQUE,
-                    mime_type TEXT NOT NULL,
-                    file_size_bytes INTEGER NOT NULL,
-                    doc_category TEXT NOT NULL DEFAULT 'other',
-                    upload_status TEXT NOT NULL DEFAULT 'uploaded',
-                    processing_status TEXT NOT NULL DEFAULT 'pending',
-                    processing_error TEXT,
-                    ocr_provider TEXT,
-                    raw_text_redacted TEXT,
-                    expiry_date TEXT,
-                    user_confirmed INTEGER NOT NULL DEFAULT 0,
-                    consent_for_analysis INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS extracted_fields (
-                    id TEXT PRIMARY KEY,
-                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    field_key TEXT NOT NULL,
-                    field_value_masked TEXT NOT NULL,
-                    is_sensitive INTEGER NOT NULL DEFAULT 0,
-                    confidence REAL NOT NULL DEFAULT 0.0,
-                    user_confirmed INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(document_id, field_key)
-                );
-
-                CREATE TABLE IF NOT EXISTS applications (
-                    id TEXT PRIMARY KEY,
-                    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    assisted_by_staff_id TEXT,
-                    service_key TEXT NOT NULL DEFAULT 'passport',
-                    application_type TEXT NOT NULL DEFAULT 'fresh',
-                    applicant_category TEXT NOT NULL DEFAULT 'adult',
-                    status TEXT NOT NULL DEFAULT 'in_progress',
-                    current_step_index INTEGER NOT NULL DEFAULT 1,
-                    readiness_score INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS application_documents (
-                    id TEXT PRIMARY KEY,
-                    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-                    requirement_code TEXT NOT NULL,
-                    document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
-                    match_status TEXT NOT NULL,
-                    notes TEXT,
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(application_id, requirement_code)
-                );
-
-                CREATE TABLE IF NOT EXISTS form_fields (
-                    id TEXT PRIMARY KEY,
-                    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-                    field_key TEXT NOT NULL,
-                    field_label TEXT NOT NULL,
-                    suggested_value TEXT,
-                    confirmed_value TEXT,
-                    source_document_id TEXT,
-                    status TEXT NOT NULL DEFAULT 'missing',
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(application_id, field_key)
-                );
-
-                CREATE TABLE IF NOT EXISTS progress_steps (
-                    id TEXT PRIMARY KEY,
-                    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-                    step_order INTEGER NOT NULL,
-                    step_key TEXT NOT NULL,
-                    title TEXT NOT NULL,
-                    status TEXT NOT NULL DEFAULT 'pending',
-                    details TEXT NOT NULL DEFAULT '{}',
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(application_id, step_key)
-                );
-
-                CREATE TABLE IF NOT EXISTS conversations (
-                    id TEXT PRIMARY KEY,
-                    user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    application_id TEXT,
-                    staff_id TEXT,
-                    preferred_language TEXT NOT NULL DEFAULT 'en',
-                    state_json TEXT NOT NULL DEFAULT '{}',
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS messages (
-                    id TEXT PRIMARY KEY,
-                    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-                    sender TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    language TEXT NOT NULL DEFAULT 'en',
-                    input_mode TEXT NOT NULL DEFAULT 'text',
-                    citations TEXT NOT NULL DEFAULT '[]',
-                    created_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS citizen_consent_grants (
-                    id TEXT PRIMARY KEY,
-                    citizen_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    staff_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-                    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-                    granted INTEGER NOT NULL DEFAULT 0,
-                    granted_at TEXT,
-                    revoked_at TEXT,
-                    UNIQUE(citizen_id, staff_id, application_id)
-                );
-
-                CREATE TABLE IF NOT EXISTS audit_logs (
-                    id TEXT PRIMARY KEY,
-                    actor_user_id TEXT,
-                    action TEXT NOT NULL,
-                    resource_type TEXT NOT NULL,
-                    resource_id TEXT,
-                    metadata TEXT NOT NULL DEFAULT '{}',
-                    ip_address TEXT,
-                    created_at TEXT NOT NULL
-                );
-                """
-            )
+            if self.use_postgres:
+                for stmt in _SCHEMA_SQL.split(";"):
+                    if stmt.strip():
+                        conn.execute(stmt)
+            else:
+                conn.executescript(_SCHEMA_SQL)
 
     def _seed_demo_accounts(self) -> None:
         with self._conn() as conn:
-            count = conn.execute("SELECT COUNT(*) FROM profiles").fetchone()[0]
+            count = conn.execute("SELECT COUNT(*) AS cnt FROM profiles").fetchone()["cnt"]
             if count > 0:
                 return
             now = _now_iso()
