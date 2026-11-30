@@ -374,7 +374,7 @@ def test_distinct_questions_receive_distinct_grounded_answers():
     citizen_token = _login("citizen@docmate.in", "DocMate@123")
     headers = {"Authorization": f"Bearer {citizen_token}"}
 
-    def ask(question: str) -> str:
+    def ask(question: str):
         conv = client.post("/api/conversations", headers=headers, json={"preferred_language": "en"})
         assert conv.status_code == 200
         cid = conv.json()["conversation"]["id"]
@@ -384,32 +384,60 @@ def test_distinct_questions_receive_distinct_grounded_answers():
             json={"content": question, "language": "en", "input_mode": "text"},
         )
         assert res.status_code == 200, res.text
-        return res.json()["assistant_message"]["content"]
+        return res.json()["assistant_message"]["content"], res.json()["assistant_message"]["citations"]
 
     # 1. Negative Aadhaar question
-    ans_aadhaar = ask("I don't have an Aadhaar card. What should I do?")
+    ans_aadhaar, _ = ask("I don't have an Aadhaar card. What alternatives can I use?")
     assert "without an aadhaar" in ans_aadhaar.lower()
     assert "bank" in ans_aadhaar.lower() or "voter id" in ans_aadhaar.lower()
 
     # 2. Document upload question
-    ans_upload = ask("How do I upload a document?")
+    ans_upload, _ = ask("How do I upload a document?")
     assert "my documents" in ans_upload.lower()
     assert "confirm details" in ans_upload.lower() or "scan my form" in ans_upload.lower()
 
-    # 3. Passport fees question
-    ans_fees = ask("What are the passport fees?")
-    assert "1,500" in ans_fees or "fee" in ans_fees.lower()
+    # 3. Current passport fees
+    ans_fees, cit_fees = ask("What are the current passport fees?")
+    assert "1,500" in ans_fees and "passportindia.gov.in" in ans_fees.lower()
+    assert len(cit_fees) > 0
 
-    # 4. Application tracking question
-    ans_track = ask("How do I track my application?")
-    assert "my application" in ans_track.lower() or "passportindia.gov.in" in ans_track.lower()
+    # 4. Application tracking
+    ans_track, _ = ask("How do I track my application?")
+    assert "my application" in ans_track.lower() and "passportindia.gov.in" in ans_track.lower()
 
-    # 5. Pure greeting
-    ans_greet = ask("Hello")
+    # 5. PAN card as address proof
+    ans_pan, cit_pan = ask("Is a PAN card valid as address proof?")
+    assert "not accepted as proof of present address" in ans_pan.lower()
+    assert len(cit_pan) > 0
+
+    # 6. Non-ECR
+    ans_nonecr, cit_nonecr = ask("What is Non-ECR?")
+    assert "non-ecr" in ans_nonecr.lower() or "emigration check not required" in ans_nonecr.lower()
+    assert len(cit_nonecr) > 0
+
+    # 7. Processing time
+    ans_time, cit_time = ask("How long does passport processing take?")
+    assert "working days" in ans_time.lower() or "processing time" in ans_time.lower()
+    assert len(cit_time) > 0
+
+    # 8. Minor documents
+    ans_minor, _ = ask("What documents are required for a minor?")
+    assert "birth certificate" in ans_minor.lower() and "annexure" in ans_minor.lower()
+
+    # 9. Unsupported / meta question -> honest fallback with no fabricated citations
+    ans_unknown, cit_unknown = ask("What if I don't know the answer to a question?")
+    assert "don't have verified official information" in ans_unknown.lower()
+    assert cit_unknown == []
+
+    # 10. Greeting
+    ans_greet, _ = ask("Hello.")
     assert "namaste" in ans_greet.lower() or "help do you need" in ans_greet.lower()
 
-    # 6. All 5 answers must be distinct
-    answers = {ans_aadhaar, ans_upload, ans_fees, ans_track, ans_greet}
-    assert len(answers) == 5
+    # All 10 answers must be distinct
+    answers = {
+        ans_aadhaar, ans_upload, ans_fees, ans_track, ans_pan,
+        ans_nonecr, ans_time, ans_minor, ans_unknown, ans_greet,
+    }
+    assert len(answers) == 10
 
 

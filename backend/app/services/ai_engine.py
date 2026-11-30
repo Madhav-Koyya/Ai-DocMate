@@ -61,7 +61,7 @@ PHRASES = {
         "te": "సరే, మీకు తత్కాల్ పాస్‌పోర్ట్ కావాలి. చిరునామా మరియు పుట్టిన తేదీ రుజువుతో పాటు పాన్ కార్డు లేదా ఓటర్ ఐడి అవసరం. ఇప్పుడు మీ పత్రాలను అప్‌లోడ్ చేయాలనుకుంటున్నారా?",
     },
     "minor_start": {
-        "en": "Okay, we are applying for a child's (Minor) passport. You will need the child's Birth Certificate and both parents' passports or address proof. Do you have the child's Birth Certificate?",
+        "en": "For a child's (Minor, under 18) passport, you need:\n1. Minor's Birth Certificate (mandatory Date of Birth proof)\n2. Parents' valid Passport copies (or parent's Address Proof if parents do not hold passports)\n3. Annexure 'D' signed by both parents (or Annexure 'C' in single-parent / custody cases)\n\nDo you have the child's Birth Certificate?",
         "kn": "ಸರಿ, ಮಗುವಿನ ಪಾಸ್‌ಪೋರ್ಟ್‌ಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸೋಣ. ಮಗುವಿನ ಜನನ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ತಂದೆ-ತಾಯಿಯ ಪಾಸ್‌ಪೋರ್ಟ್ ಅಥವಾ ವಿಳಾಸದ ಪುರಾವೆ ಬೇಕು. ಮಗುವಿನ ಜನನ ಪ್ರಮಾಣಪತ್ರ ಇದೆಯೇ?",
         "hi": "ठीक है, हम बच्चे के पासपोर्ट के लिए आवेदन कर रहे हैं। बच्चे का जन्म प्रमाण पत्र और माता-पिता के पासपोर्ट या पते का प्रमाण चाहिए। क्या आपके पास जन्म प्रमाण पत्र है?",
         "ta": "சரி, குழந்தையின் பாஸ்போர்ட்டுக்கு விண்ணப்பிக்கிறோம். குழந்தையின் பிறப்புச் சான்றிதழ் மற்றும் பெற்றோரின் பாஸ்போர்ட் அல்லது முகவரிச் சான்று தேவை. பிறப்புச் சான்றிதழ் உள்ளதா?",
@@ -160,7 +160,7 @@ def detect_intent_and_update_state(user_text: str, state: Dict[str, Any], langua
     if any(k in lower for k in ["passport", "ಪಾಸ್", "पासपोर्ट", "பாஸ்போர்ட்", "పాస్‌పోర్ట్", "psk"]):
         new_state["service"] = "passport"
 
-    # Specific RAG-backed passport questions (fees, eligibility, police verification, appointments, Non-ECR)
+    # Specific RAG-backed passport questions (fees, eligibility, police verification, appointments, Non-ECR, processing time, PAN)
     if any(
         k in lower
         for k in [
@@ -179,6 +179,10 @@ def detect_intent_and_update_state(user_text: str, state: Dict[str, Any], langua
             "10th",
             "matriculation",
             "pan card",
+            "pan ",
+            "processing",
+            "how long",
+            "working days",
         ]
     ):
         new_state["service"] = "passport"
@@ -420,19 +424,15 @@ def _build_simple_conversational_reply(
         return PHRASES["next_steps"][lang]
 
     # Use TF-IDF retrieved official knowledge for citizen and staff questions
-    relevant = [r for r in retrieved if r.get("score", 0) > 0.05]
-    if relevant:
-        lines = [r["text"] for r in relevant[:2]]
-        src = relevant[0].get("source", {})
-        citation_note = f"\n\nSource: {src['title']} ({src['official_url']})" if src.get("title") else ""
+    if retrieved:
+        lines = [r["text"] for r in retrieved[:2]]
+        src = retrieved[0].get("source", {})
+        citation_note = f"\n\nOfficial Source: {src['title']} ({src['official_url']})" if src.get("title") else ""
         return "\n\n".join(lines) + citation_note
 
-    if is_staff_mode and retrieved:
-        return "\n\n".join(r["text"] for r in retrieved[:2])
-
     return (
-        "I don't have specific official information on that in my current knowledge base. "
-        "I can help you with Indian Passport requirements, fees, Tatkaal/Re-issue/Minor rules, Non-ECR eligibility, "
+        "I don't have verified official information for that specific question in my current knowledge base. "
+        "I can help with Indian Passport requirements, fees, Tatkaal/Re-issue/Minor rules, Non-ECR eligibility, "
         "Police Verification, or uploading and scanning documents in 'My Documents'."
     )
 

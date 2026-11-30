@@ -76,9 +76,10 @@
       "category": "passport_procedure",
       "last_verified_date": "2026-03-15",
       "is_sample_demo": false,
-      "conditions_exceptions": "Normal 36-page Fresh/Re-issue passport fee is Rs. 1,500 (Rs. 1,000 for minors under 15). Tatkaal attracts an additional Rs. 2,000 fee.",
+      "conditions_exceptions": "Normal 36-page Fresh/Re-issue passport fee is Rs. 1,500 (Rs. 1,000 for minors under 15) and Tatkaal attracts an additional Rs. 2,000 fee under standard schedules; always verify the current live amount for your age and booklet size (36 vs 60 pages) on the official Passport Seva Fee Calculator at passportindia.gov.in.",
       "chunks": [
-        "Step-by-step official submission process: (1) Register on the official Passport Seva Portal (passportindia.gov.in), (2) Fill the Fresh/Re-issue Passport application form online, (3) Pay the fee online and schedule an appointment at your nearest PSK or POPSK, (4) Print the Application Receipt / carry SMS confirmation, (5) Visit the PSK on the appointment date with ALL original documents and self-attested copies, (6) Complete biometrics (photo + fingerprints) and document verification at Counters A, B, and C, (7) Complete Police Verification at your present residential address if triggered."
+        "Step-by-step official submission process: (1) Register on the official Passport Seva Portal (passportindia.gov.in), (2) Fill the Fresh/Re-issue Passport application form online, (3) Pay the fee online and schedule an appointment at your nearest PSK or POPSK, (4) Print the Application Receipt / carry SMS confirmation, (5) Visit the PSK on the appointment date with ALL original documents and self-attested copies, (6) Complete biometrics (photo + fingerprints) and document verification at Counters A, B, and C, (7) Complete Police Verification at your present residential address if triggered.",
+        "Passport processing time: Under Tatkaal, passport dispatch is prioritized (typically 1-3 working days excluding date of submission, with post-police verification). For Normal applications, total processing time varies by PSK appointment availability and Police Verification at your present address (commonly a few weeks, with no fixed guaranteed day count)."
       ]
     }
   ],

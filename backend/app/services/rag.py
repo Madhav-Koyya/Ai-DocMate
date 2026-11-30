@@ -14,6 +14,62 @@ KB_PATH = Path(__file__).resolve().parent.parent / "data" / "passport_kb.json"
 CUSTOM_SOURCES_PATH = settings.LOCAL_DATA_DIR / "custom_sources.json"
 
 
+_STOP_WORDS = {
+    "what", "are", "the", "for", "how", "can", "could", "do", "does", "is", "my",
+    "to", "a", "an", "in", "of", "and", "or", "on", "with", "if", "i", "you",
+    "me", "tell", "about", "there", "this", "that", "which", "when", "where",
+    "who", "why", "take", "long", "much", "many", "get", "know", "answer",
+}
+
+_GENERIC_DOMAIN_TOKENS = {
+    "passport", "document", "documents", "card", "india", "indian",
+    "apply", "application", "required", "require", "need", "valid", "proof",
+}
+
+_SYNONYMS = {
+    "aadhar": "aadhaar",
+    "tatkal": "tatkaal",
+    "ecnr": "non-ecr",
+    "fees": "fee",
+    "cost": "fee",
+    "price": "fee",
+    "charge": "fee",
+    "charges": "fee",
+    "payment": "fee",
+    "kids": "minor",
+    "kid": "minor",
+    "child": "minor",
+    "children": "minor",
+    "baby": "minor",
+    "duration": "processing",
+    "days": "processing",
+    "weeks": "processing",
+    "time": "processing",
+    "renew": "reissue",
+    "renewal": "reissue",
+    "10th": "matriculation",
+    "matric": "matriculation",
+    "eligible": "eligibility",
+    "qualify": "eligibility",
+    "track": "status",
+    "tracking": "status",
+}
+
+MIN_RELEVANCE_SCORE = 0.14
+
+
+def _normalize_tokens(text: str) -> set:
+    tokens = set()
+    for raw in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text.lower()):
+        if raw in _STOP_WORDS or len(raw) <= 1:
+            continue
+        mapped = _SYNONYMS.get(raw, raw)
+        if len(mapped) > 3 and mapped.endswith("s") and not mapped.endswith("ss"):
+            mapped = mapped[:-1]
+        tokens.add(mapped)
+    return tokens
+
+
 class KnowledgeEngine:
     def __init__(self) -> None:
         self._load()
@@ -83,33 +139,30 @@ class KnowledgeEngine:
 
     def retrieve(self, query: str, top_k: int = 3) -> List[Dict[str, Any]]:
         if not self.vectorizer or self.matrix is None or not query.strip():
-            return self.chunk_records[:top_k]
+            return []
         q_vec = self.vectorizer.transform([query])
         sims = cosine_similarity(q_vec, self.matrix).flatten()
 
-        # Light stem-aware keyword boost so plurals like "fees" match "fee"
-        stop = {"what", "are", "the", "for", "how", "can", "do", "is", "my", "to", "a", "an", "in", "of", "and", "or", "on"}
-        q_tokens = {
-            (w[:-1] if len(w) > 3 and w.endswith("s") else w)
-            for w in re.findall(r"[a-z0-9]+", query.lower())
-            if w not in stop and len(w) > 1
-        }
-        specific_tokens = q_tokens - {"passport"} if len(q_tokens) > 1 else q_tokens
-        if specific_tokens:
-            for idx, rec in enumerate(self.chunk_records):
-                c_tokens = {
-                    (w[:-1] if len(w) > 3 and w.endswith("s") else w)
-                    for w in re.findall(r"[a-z0-9]+", rec["text"].lower())
-                }
-                overlap = len(specific_tokens & c_tokens)
-                if overlap:
-                    sims[idx] += 0.5 * (overlap / len(specific_tokens))
+        q_tokens = _normalize_tokens(query)
+        specific_tokens = q_tokens - _GENERIC_DOMAIN_TOKENS
+        if not specific_tokens and not q_tokens:
+            return []
+
+        overlap_counts = [0] * len(self.chunk_records)
+        target_tokens = specific_tokens if specific_tokens else q_tokens
+        for idx, rec in enumerate(self.chunk_records):
+            c_tokens = _normalize_tokens(rec["text"])
+            overlap = len(target_tokens & c_tokens)
+            overlap_counts[idx] = overlap
+            if overlap and specific_tokens:
+                sims[idx] += 0.5 * (overlap / len(specific_tokens))
 
         top_idx = np.argsort(sims)[::-1][:top_k]
         results = []
         for idx in top_idx:
             score = float(sims[idx])
-            if score > 0.02 or len(results) == 0:
+            # Never force an irrelevant result; require minimum score and specific token match if specific tokens exist
+            if score >= MIN_RELEVANCE_SCORE and (not specific_tokens or overlap_counts[idx] > 0):
                 rec = dict(self.chunk_records[idx])
                 rec["score"] = round(score, 4)
                 results.append(rec)
